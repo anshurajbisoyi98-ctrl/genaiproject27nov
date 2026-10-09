@@ -1,4 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GiftMuse
+
+GiftMuse is an AI-powered personalized gift idea generator. It learns about the recipient, asks adaptive follow-up questions, and creates specific gift concepts with budgets, personalization details, presentation ideas, and a refinement chat.
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local
+# Add your Google AI Studio key to .env.local
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+Without `GEMINI_API_KEY`, the app automatically uses its demo recommendations so the complete flow remains testable.
+
+## Scripts
+
+- `npm run dev` — start the development server
+- `npm run lint` — run ESLint
+- `npm run build` — create a production build
+- `npm run start` — serve the production build
+
+The Gemini model can be overridden with `GEMINI_MODEL`; the default is `gemini-2.5-flash`.
 
 ## Getting Started
 
