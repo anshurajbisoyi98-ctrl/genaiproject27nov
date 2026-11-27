@@ -5,8 +5,9 @@ import chromadb
 
 from embeddings import create_embeddings
 
-CHUNKS_PATH = Path("data/chunks.json")
-DB_PATH = "./chroma_db"
+ROOT = Path(__file__).resolve().parent
+CHUNKS_PATH = ROOT / "data" / "chunks.json"
+DB_PATH = str(ROOT / "chroma_db")
 COLLECTION_NAME = "rag_documents"
 
 client = chromadb.PersistentClient(path=DB_PATH)

@@ -3,8 +3,9 @@ from pathlib import Path
 
 from pypdf import PdfReader
 
-PDF_PATH = Path("documents/sample.pdf")
-OUTPUT_PATH = Path("data/pages.json")
+ROOT = Path(__file__).resolve().parent
+PDF_PATH = ROOT / "documents" / "sample.pdf"
+OUTPUT_PATH = ROOT / "data" / "pages.json"
 
 
 def load_document():

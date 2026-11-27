@@ -5,7 +5,6 @@ import os
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -13,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from chunk_document import chunk_pages
 from clean_document import clean_text
 from evaluation import hit_rate_at_k, test_dataset
 
@@ -24,8 +24,6 @@ logger = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parent
 PDF_PATH = ROOT / "documents" / "sample.pdf"
 STATIC_PATH = ROOT / "static"
-CHUNK_SIZE = 500
-CHUNK_OVERLAP = 100
 
 STATE = {"mode": "demo", "pages": [], "cleaned_pages": [], "chunks": []}
 
@@ -74,9 +72,15 @@ class AskRequest(BaseModel):
     fetch_k: int = Field(default=10, ge=1, le=50)
 
 
+class EvaluationItem(BaseModel):
+    question: str
+    relevant_ids: list[str] = []
+    relevant_text: str | None = None
+
+
 class EvaluationRequest(BaseModel):
     k: int = Field(default=5, ge=1, le=20)
-    dataset: list[dict[str, Any]] | None = None
+    dataset: list[EvaluationItem] | None = None
 
 
 def _module_installed(module_name):
@@ -103,24 +107,6 @@ def _live_dependencies_installed():
     )
 
 
-def _chunk_pages(pages):
-    step = CHUNK_SIZE - CHUNK_OVERLAP
-    chunks = []
-    for page in pages:
-        text = page["text"]
-        for start in range(0, len(text), step):
-            part = text[start : start + CHUNK_SIZE].strip()
-            if part:
-                chunks.append(
-                    {
-                        "id": f"chunk_{len(chunks)}",
-                        "page": int(page["page"]),
-                        "text": part,
-                    }
-                )
-    return chunks
-
-
 def _load_demo_state():
     pages = [dict(page) for page in DEMO_PAGES]
     cleaned_pages = [
@@ -130,7 +116,7 @@ def _load_demo_state():
         mode="demo",
         pages=pages,
         cleaned_pages=cleaned_pages,
-        chunks=_chunk_pages(cleaned_pages),
+        chunks=chunk_pages(cleaned_pages),
     )
 
 
@@ -377,16 +363,18 @@ def ask(request: AskRequest):
 
 @app.post("/api/evaluate")
 def evaluate(request: EvaluationRequest):
-    dataset = request.dataset if request.dataset is not None else test_dataset
+    dataset = request.dataset
+    if dataset is None:
+        dataset = [EvaluationItem(**item) for item in test_dataset]
     rows = []
     hits = 0
 
     for item in dataset:
-        question = str(item.get("question", "")).strip()
+        question = item.question.strip()
         if not question:
             continue
-        relevant_ids = item.get("relevant_ids") or []
-        relevant_text = str(item.get("relevant_text", "")).casefold()
+        relevant_ids = item.relevant_ids
+        relevant_text = (item.relevant_text or "").casefold()
 
         if STATE["mode"] == "live":
             try:

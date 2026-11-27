@@ -2,8 +2,9 @@ import json
 import re
 from pathlib import Path
 
-INPUT_PATH = Path("data/pages.json")
-OUTPUT_PATH = Path("data/cleaned.json")
+ROOT = Path(__file__).resolve().parent
+INPUT_PATH = ROOT / "data" / "pages.json"
+OUTPUT_PATH = ROOT / "data" / "cleaned.json"
 
 
 def clean_text(text):
