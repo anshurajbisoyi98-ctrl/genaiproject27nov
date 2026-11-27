@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from clean_document import clean_text
-from evaluation import test_dataset
+from evaluation import hit_rate_at_k, test_dataset
 
 load_dotenv()
 
@@ -327,9 +327,9 @@ def ask(request: AskRequest):
             )
 
         try:
-            from chatbot import ask_question
+            from chatbot import generate_answer
 
-            answer = ask_question(question)
+            answer = generate_answer(question, reranked_results)
             notice = None
         except Exception:
             logger.exception("Gemini answer generation failed")
@@ -410,21 +410,17 @@ def evaluate(request: EvaluationRequest):
                 max(request.k * 2, 10),
             )
 
-        if not relevant_ids and relevant_text:
-            relevant_ids = [
-                document["id"]
-                for document in retrieved
-                if relevant_text in document["text"].casefold()
-            ]
-
         retrieved_ids = [document["id"] for document in retrieved]
-        hit = 0
-        for document in retrieved[: request.k]:
-            if document["id"] in relevant_ids or (
-                relevant_text and relevant_text in document["text"].casefold()
-            ):
-                hit = 1
-                break
+        if relevant_ids:
+            hit = hit_rate_at_k(retrieved_ids, relevant_ids, request.k)
+        else:
+            hit = int(
+                bool(relevant_text)
+                and any(
+                    relevant_text in document["text"].casefold()
+                    for document in retrieved[: request.k]
+                )
+            )
 
         hits += hit
         rows.append(

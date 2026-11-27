@@ -30,11 +30,13 @@ def evaluate_retrieval(dataset, k=5):
         documents = rerank_documents(question, top_k=k, fetch_k=max(k * 2, 10))
         relevant_ids = item.get("relevant_ids") or []
         retrieved_ids = [document["id"] for document in documents]
-        hit = hit_rate_at_k(retrieved_ids, relevant_ids, k)
-        if not hit and item.get("relevant_text"):
-            target = item["relevant_text"].casefold()
+        if relevant_ids:
+            hit = hit_rate_at_k(retrieved_ids, relevant_ids, k)
+        else:
+            target = (item.get("relevant_text") or "").casefold()
             hit = int(
-                any(
+                bool(target)
+                and any(
                     target in document["text"].casefold()
                     for document in documents[:k]
                 )

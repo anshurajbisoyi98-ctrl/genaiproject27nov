@@ -15,6 +15,10 @@ MIN_RERANK_SCORE = 0.0
 
 def ask_question(question):
     documents = rerank_documents(question, top_k=5, fetch_k=10)
+    return generate_answer(question, documents)
+
+
+def generate_answer(question, documents):
     if not documents or documents[0]["rerank_score"] < MIN_RERANK_SCORE:
         return "I don't know. The answer is not in the document."
 
