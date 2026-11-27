@@ -1,0 +1,1 @@
+Place a text-based PDF at documents/sample.pdf before indexing your own document.

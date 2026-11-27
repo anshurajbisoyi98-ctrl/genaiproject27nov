@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5f1">
+    <title>PDF RAG Workbench</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f6f5f1;
+        --panel: #ffffff;
+        --ink: #24231f;
+        --muted: #716f67;
+        --line: #e2dfd7;
+        --accent: #6b5942;
+        --accent-soft: #f2eee7;
+        --success: #355d45;
+        --success-soft: #edf4ee;
+        --miss: #854b3d;
+        --miss-soft: #f8efec;
+        --shadow: 0 1px 2px rgb(34 31 25 / 4%);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: wait; opacity: .58; }
+      code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+      .shell { max-width: 1440px; margin: 0 auto; padding: 26px 30px 36px; }
+      .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+      h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; letter-spacing: -.04em; font-weight: 680; }
+      .subtitle { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+      .status-strip { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; padding-top: 5px; }
+      .status-pill { border: 1px solid var(--line); background: #fff; color: var(--muted); padding: 5px 9px; border-radius: 999px; font-size: 11px; white-space: nowrap; }
+      .status-pill strong { color: var(--ink); font-weight: 650; }
+
+      .stepper { display: flex; align-items: center; gap: 0; margin: 25px 0 20px; padding: 11px 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: var(--shadow); overflow-x: auto; }
+      .step { display: flex; align-items: center; gap: 8px; color: #89867d; white-space: nowrap; font-size: 12px; }
+      .step:not(:last-child)::after { content: ""; width: clamp(12px, 3vw, 56px); height: 1px; margin: 0 11px; background: var(--line); }
+      .step-number { display: grid; width: 21px; height: 21px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #fff; font-size: 10px; }
+      .step.done, .step.active { color: var(--ink); }
+      .step.done .step-number { border-color: var(--success); background: var(--success-soft); color: var(--success); }
+      .step.active .step-number { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+      .workbench { display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr); align-items: start; gap: 18px; }
+      .panel { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); }
+      details.panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; list-style: none; cursor: pointer; }
+      details.panel > summary::-webkit-details-marker { display: none; }
+      details.panel > summary::after { content: "⌄"; color: var(--muted); font-size: 15px; }
+      details.panel:not([open]) > summary::after { content: "›"; }
+      .panel-title { font-size: 14px; font-weight: 650; }
+      .panel-caption { margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
+      .panel-body { padding: 0 18px 18px; }
+      .action-row { display: flex; gap: 8px; margin-bottom: 12px; }
+      .button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font-weight: 600; transition: background-color .15s, border-color .15s; }
+      .button:hover:not(:disabled) { border-color: #bcb7aa; background: #faf9f6; }
+      .button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+      .button.primary:hover:not(:disabled) { border-color: #51422f; background: #51422f; }
+      .button.subtle { background: var(--accent-soft); }
+      .input { width: 100%; min-height: 39px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); outline: none; }
+      .input:focus { border-color: #a59680; box-shadow: 0 0 0 2px #eee8df; }
+      .chunk-filter { margin-bottom: 10px; }
+      .chunk-list { display: grid; gap: 8px; max-height: 540px; overflow: auto; padding: 1px 3px 1px 1px; }
+      .chunk-card { padding: 11px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+      .chunk-meta { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--muted); font-size: 11px; }
+      .chunk-text { display: -webkit-box; overflow: hidden; color: #4a4841; font-size: 12px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+      .empty { padding: 23px 10px; color: var(--muted); text-align: center; font-size: 12px; }
+      .right-column { display: grid; gap: 18px; }
+      .query-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+      .presets { display: flex; flex-wrap: wrap; gap: 7px; margin: 11px 0 15px; }
+      .preset { padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #615e56; font-size: 11px; }
+      .preset:hover { background: var(--accent-soft); }
+      .answer-box { min-height: 78px; padding: 13px 15px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; background: #fff; white-space: pre-line; }
+      .answer-label { margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .notice { margin-top: 8px; color: var(--muted); font-size: 11px; }
+      .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-top: 13px; }
+      details.compare { min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+      details.compare > summary { padding: 10px 11px; list-style: none; cursor: pointer; font-size: 12px; font-weight: 650; }
+      details.compare > summary::-webkit-details-marker { display: none; }
+      .compare-content { display: grid; gap: 7px; padding: 0 9px 9px; }
+      .result-card { padding: 9px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+      .result-card.top-result { border-color: #aa987f; background: #faf8f4; }
+      .result-head { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 5px; font-size: 11px; }
+      .rank-delta { min-width: 30px; padding: 2px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); text-align: center; font-weight: 700; }
+      .rank-delta.up { background: var(--success-soft); color: var(--success); }
+      .rank-delta.down { background: var(--miss-soft); color: var(--miss); }
+      .result-text { color: #5d5a52; font-size: 11px; line-height: 1.5; }
+      .evaluation-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+      .evaluation-score { color: var(--muted); font-size: 12px; }
+      .evaluation-score strong { color: var(--ink); font-size: 18px; }
+      .table-wrap { margin-top: 14px; overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      th, td { padding: 10px 9px; border-top: 1px solid var(--line); vertical-align: top; }
+      th { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+      td { font-size: 12px; }
+      .tag { display: inline-block; padding: 3px 7px; border-radius: 999px; font-size: 10px; font-weight: 750; letter-spacing: .02em; }
+      .tag.hit { background: var(--success-soft); color: var(--success); }
+      .tag.miss { background: var(--miss-soft); color: var(--miss); }
+      .footer-note { margin: 16px 2px 0; color: var(--muted); font-size: 11px; }
+      .error { color: var(--miss); }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+      @media (max-width: 880px) {
+        .shell { padding: 20px 16px 30px; }
+        .topbar { display: block; }
+        .status-strip { justify-content: flex-start; margin-top: 14px; }
+        .workbench { grid-template-columns: 1fr; }
+        .chunk-list { max-height: 360px; }
+      }
+
+      @media (max-width: 580px) {
+        .shell { padding: 16px 11px 24px; }
+        .stepper { margin-top: 18px; padding: 10px; }
+        .step:not(:last-child)::after { width: 12px; margin: 0 7px; }
+        .step { gap: 5px; font-size: 10px; }
+        .step-number { width: 19px; height: 19px; }
+        .comparison { grid-template-columns: 1fr; }
+        .panel-body { padding-right: 12px; padding-left: 12px; }
+        details.panel > summary { padding-right: 13px; padding-left: 13px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <h1>PDF RAG Workbench</h1>
+          <p class="subtitle">A practical retrieval pipeline · FastAPI · Sentence Transformers · ChromaDB · Gemini</p>
+        </div>
+        <div class="status-strip" aria-label="System status">
+          <span class="status-pill">mode <strong id="mode-status">checking</strong></span>
+          <span class="status-pill">document <strong id="pdf-status">sample.pdf</strong></span>
+          <span class="status-pill">embeddings <strong id="embedding-status">checking</strong></span>
+          <span class="status-pill">gemini <strong id="gemini-status">checking</strong></span>
+        </div>
+      </header>
+
+      <nav class="stepper" aria-label="Pipeline stages">
+        <div class="step active" data-step="load"><span class="step-number">1</span>Load</div>
+        <div class="step" data-step="clean"><span class="step-number">2</span>Clean</div>
+        <div class="step" data-step="chunk"><span class="step-number">3</span>Chunk</div>
+        <div class="step" data-step="index"><span class="step-number">4</span>Index</div>
+        <div class="step" data-step="rerank"><span class="step-number">5</span>Rerank</div>
+        <div class="step" data-step="evaluate"><span class="step-number">6</span>Evaluate</div>
+      </nav>
+
+      <div class="workbench">
+        <aside>
+          <details class="panel" open>
+            <summary>
+              <span>
+                <span class="panel-title">Document Chunks</span>
+                <span class="panel-caption" id="chunk-count">Waiting for index</span>
+              </span>
+            </summary>
+            <div class="panel-body">
+              <div class="action-row">
+                <button class="button primary" id="index-button" type="button">Index sample.pdf</button>
+                <button class="button subtle" id="demo-button" type="button">Demo</button>
+              </div>
+              <label class="sr-only" for="chunk-filter">Filter document chunks</label>
+              <input class="input chunk-filter" id="chunk-filter" type="search" placeholder="Filter text, chunk ID, or page 2">
+              <div class="chunk-list" id="chunk-list">
+                <div class="empty">Load the demo document or index a PDF to inspect chunks.</div>
+              </div>
+            </div>
+          </details>
+        </aside>
+
+        <section class="right-column" aria-label="RAG workspace">
+          <details class="panel" open>
+            <summary>
+              <span>
+                <span class="panel-title">Ask &amp; Inspect Retrieval</span>
+                <span class="panel-caption">Compare initial similarity search with cross-encoder reranking</span>
+              </span>
+            </summary>
+            <div class="panel-body">
+              <form class="query-row" id="ask-form">
+                <label class="sr-only" for="question">Ask a question about the document</label>
+                <input class="input" id="question" name="question" type="text" placeholder="Ask a question about the indexed document" autocomplete="off" required>
+                <button class="button primary" id="ask-button" type="submit">Ask</button>
+              </form>
+              <div class="presets" aria-label="Example questions">
+                <button class="preset" type="button" data-question="What is artificial intelligence?">What is AI?</button>
+                <button class="preset" type="button" data-question="How does machine learning work?">Machine learning</button>
+                <button class="preset" type="button" data-question="What is retrieval-augmented generation?">What is RAG?</button>
+              </div>
+              <div class="answer-box" id="answer-box" aria-live="polite">
+                <div class="answer-label">Answer</div>
+                <div id="answer-text">Your grounded answer will appear here.</div>
+              </div>
+              <div class="notice" id="ask-notice"></div>
+              <div class="comparison">
+                <details class="compare" open>
+                  <summary>1. Vector Search</summary>
+                  <div class="compare-content" id="vector-results"><div class="empty">Ask a question to inspect retrieved chunks.</div></div>
+                </details>
+                <details class="compare" open>
+                  <summary>2. Cross-Encoder Rerank</summary>
+                  <div class="compare-content" id="reranked-results"><div class="empty">Reranked chunks will appear here.</div></div>
+                </details>
+              </div>
+            </div>
+          </details>
+
+          <details class="panel" open>
+            <summary>
+              <span>
+                <span class="panel-title">Retrieval Evaluation</span>
+                <span class="panel-caption">Hit Rate@5 · binary relevance against the configured test set</span>
+              </span>
+            </summary>
+            <div class="panel-body">
+              <div class="evaluation-header">
+                <button class="button" id="evaluate-button" type="button">Run Evaluation</button>
+                <div class="evaluation-score" id="evaluation-score">Hit Rate@5 <strong>—</strong></div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Question</th><th>Relevant IDs</th><th>Retrieved IDs</th><th>Result</th></tr>
+                  </thead>
+                  <tbody id="evaluation-rows">
+                    <tr><td colspan="4" class="empty">Run the evaluation to score the default dataset.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+          <p class="footer-note">Demo mode is local and deterministic. Live mode stores vectors in <code>chroma_db/</code>; extracted page data stays in <code>data/</code>.</p>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const $ = (selector) => document.querySelector(selector);
+      const state = { chunks: [], question: "", busy: false };
+
+      async function request(url, options = {}) {
+        const response = await fetch(url, {
+          ...options,
+          headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
+        return data;
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+        })[character]);
+      }
+
+      function setStep(name) {
+        const steps = ["load", "clean", "chunk", "index", "rerank", "evaluate"];
+        const activeIndex = steps.indexOf(name);
+        document.querySelectorAll(".step").forEach((element, index) => {
+          element.classList.toggle("done", index < activeIndex);
+          element.classList.toggle("active", index === activeIndex);
+        });
+      }
+
+      function renderChunks() {
+        const filter = $("#chunk-filter").value.trim().toLowerCase();
+        const matching = state.chunks.filter((chunk) => {
+          const query = `${chunk.id} page ${chunk.page} ${chunk.text}`.toLowerCase();
+          return query.includes(filter);
+        });
+        $("#chunk-count").textContent = `${matching.length} of ${state.chunks.length} chunks`;
+        $("#chunk-list").innerHTML = matching.length
+          ? matching.map((chunk) => `
+            <article class="chunk-card">
+              <div class="chunk-meta"><span class="mono">${escapeHtml(chunk.id)}</span><span>Page ${chunk.page}</span></div>
+              <div class="chunk-text">${escapeHtml(chunk.text)}</div>
+            </article>`).join("")
+          : '<div class="empty">No chunks match this filter.</div>';
+      }
+
+      function renderResults(target, documents, vectorRanks = null) {
+        const container = $(target);
+        if (!documents.length) {
+          container.innerHTML = '<div class="empty">No matching chunks found.</div>';
+          return;
+        }
+        container.innerHTML = documents.map((document, index) => {
+          const oldRank = vectorRanks ? vectorRanks.get(document.id) : null;
+          let delta = "—";
+          let deltaClass = "";
+          if (vectorRanks) {
+            if (oldRank === undefined) delta = "new";
+            else if (oldRank > index) {
+              delta = `↑${oldRank - index}`;
+              deltaClass = "up";
+            } else if (oldRank < index) {
+              delta = `↓${index - oldRank}`;
+              deltaClass = "down";
+            } else delta = "=";
+          }
+          const score = document.rerank_score === undefined
+            ? `distance ${Number(document.distance).toFixed(3)}`
+            : `score ${Number(document.rerank_score).toFixed(3)}`;
+          return `
+            <article class="result-card ${index === 0 ? "top-result" : ""}">
+              <div class="result-head">
+                <span><strong class="mono">${escapeHtml(document.id)}</strong> · Page ${document.page} · ${score}</span>
+                ${vectorRanks ? `<span class="rank-delta ${deltaClass}" title="Rank change from vector search">${delta}</span>` : ""}
+              </div>
+              <div class="result-text">${escapeHtml(document.text)}</div>
+            </article>`;
+        }).join("");
+      }
+
+      function renderEvaluation(data) {
+        $("#evaluation-score").innerHTML = `Hit Rate@${data.k} <strong>${(data.hit_rate * 100).toFixed(0)}%</strong> <span>(${data.hits}/${data.total})</span>`;
+        $("#evaluation-rows").innerHTML = data.rows.length
+          ? data.rows.map((row) => `
+            <tr>
+              <td>${escapeHtml(row.question)}</td>
+              <td class="mono">${escapeHtml(row.relevant_ids.join(", ") || "text label")}</td>
+              <td class="mono">${escapeHtml(row.retrieved_ids.join(", "))}</td>
+              <td><span class="tag ${row.hit_rate ? "hit" : "miss"}">${row.hit_rate ? "HIT (1)" : "MISS (0)"}</span></td>
+            </tr>`).join("")
+          : '<tr><td colspan="4" class="empty">The evaluation dataset is empty.</td></tr>';
+      }
+
+      async function ingest(useDemo) {
+        setStep("load");
+        const indexButton = $("#index-button");
+        const demoButton = $("#demo-button");
+        indexButton.disabled = true;
+        demoButton.disabled = true;
+        indexButton.textContent = "Indexing…";
+        try {
+          const result = await request(`/api/ingest?use_demo=${useDemo}`, { method: "POST" });
+          state.chunks = result.chunks;
+          renderChunks();
+          $("#mode-status").textContent = result.mode;
+          $("#ask-notice").textContent = result.message;
+          setStep("index");
+        } catch (error) {
+          $("#ask-notice").textContent = error.message;
+          $("#ask-notice").classList.add("error");
+        } finally {
+          indexButton.disabled = false;
+          demoButton.disabled = false;
+          indexButton.textContent = "Index sample.pdf";
+        }
+      }
+
+      async function ask() {
+        if (state.busy) return;
+        const question = $("#question").value.trim();
+        if (!question) return;
+        state.busy = true;
+        setStep("rerank");
+        const button = $("#ask-button");
+        button.disabled = true;
+        button.textContent = "Running…";
+        $("#answer-text").textContent = "Searching and reranking document passages…";
+        $("#ask-notice").textContent = "";
+        $("#ask-notice").classList.remove("error");
+        try {
+          const data = await request("/api/ask", {
+            method: "POST",
+            body: JSON.stringify({ question, top_k: 5, fetch_k: 10 }),
+          });
+          state.question = question;
+          $("#answer-text").textContent = data.answer;
+          $("#ask-notice").textContent = data.notice || "";
+          const vectorRanks = new Map(data.vector_results.map((item, index) => [item.id, index]));
+          renderResults("#vector-results", data.vector_results);
+          renderResults("#reranked-results", data.reranked_results, vectorRanks);
+        } catch (error) {
+          $("#answer-text").textContent = "The request could not be completed.";
+          $("#ask-notice").textContent = error.message;
+          $("#ask-notice").classList.add("error");
+        } finally {
+          state.busy = false;
+          button.disabled = false;
+          button.textContent = "Ask";
+        }
+      }
+
+      async function evaluate() {
+        const button = $("#evaluate-button");
+        button.disabled = true;
+        button.textContent = "Evaluating…";
+        setStep("evaluate");
+        try {
+          const result = await request("/api/evaluate", {
+            method: "POST",
+            body: JSON.stringify({ k: 5, dataset: null }),
+          });
+          renderEvaluation(result);
+        } catch (error) {
+          $("#evaluation-rows").innerHTML = `<tr><td colspan="4" class="error">${escapeHtml(error.message)}</td></tr>`;
+        } finally {
+          button.disabled = false;
+          button.textContent = "Run Evaluation";
+        }
+      }
+
+      $("#ask-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        ask();
+      });
+      $("#chunk-filter").addEventListener("input", renderChunks);
+      $("#index-button").addEventListener("click", () => ingest(false));
+      $("#demo-button").addEventListener("click", () => ingest(true));
+      $("#evaluate-button").addEventListener("click", evaluate);
+      document.querySelectorAll("[data-question]").forEach((button) => {
+        button.addEventListener("click", () => {
+          $("#question").value = button.dataset.question;
+          ask();
+        });
+      });
+
+      async function initialize() {
+        try {
+          const status = await request("/api/status");
+          $("#pdf-status").textContent = status.pdf_exists ? "sample.pdf · found" : "sample.pdf · missing";
+          $("#embedding-status").textContent = status.sentence_transformers_installed ? "ready" : "demo";
+          $("#gemini-status").textContent = status.api_key_set ? "key set" : "no key";
+          $("#mode-status").textContent = status.active_mode;
+          await ingest(!status.live_ready);
+          $("#question").value = "What is retrieval-augmented generation?";
+          await ask();
+          await evaluate();
+        } catch (error) {
+          $("#ask-notice").textContent = error.message;
+          $("#ask-notice").classList.add("error");
+        }
+      }
+
+      initialize();
+    </script>
+  </body>
+</html>
