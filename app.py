@@ -120,6 +120,9 @@ def _load_demo_state():
     )
 
 
+_load_demo_state()
+
+
 def _tokens(text):
     return re.findall(r"[a-z0-9]+", text.casefold())
 
