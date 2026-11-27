@@ -59,6 +59,16 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On page load the workbench 
 
 The left panel shows filterable chunks. The right panel compares vector search with Cross-Encoder reranking, displays the grounded answer, and reports Hit Rate@5. Use **Demo** to switch back to local demonstration data or **Index sample.pdf** to request live indexing.
 
+## Deploy the workbench to Netlify
+
+The browser UI is static, but its API is a Python FastAPI application. Netlify serves the UI from `static/` and routes `/api/*` through a Netlify Function to a separate FastAPI service.
+
+1. In Render, create a **Blueprint** from this repository's `main` branch. `render.yaml` creates a free demo API using `requirements-web.txt`; wait for its health check to pass and copy the service's HTTPS origin (for example, `https://your-service.onrender.com`).
+2. In the Netlify site connected to this repository, set the `RAG_API_URL` environment variable to that origin. Make it available to **Functions**; do not include a path such as `/api`.
+3. Trigger a new Netlify deploy. `netlify.toml` publishes `static/`, and the `/api/*` function proxy forwards requests to Render.
+
+The free Render service may sleep when idle, so its first request can take longer. This deployment configuration intentionally runs the built-in demo: live PDF indexing and Gemini answers require the full dependencies from `requirements.txt`, a configured `GEMINI_API_KEY`, an available PDF, and persistent storage for the vector index. Do not commit the API key or PDF to the repository.
+
 ## API endpoints
 
 | Method and route | Purpose |
