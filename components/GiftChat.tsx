@@ -80,7 +80,7 @@ export default function GiftChat({ recommendations, onRefinement, isLoading }: G
             <span className="text-white text-base">✦</span>
           </div>
           <div>
-            <p className="font-semibold text-sm text-gray-900">GiftMuse AI</p>
+            <p className="font-semibold text-sm text-gray-900">AIBot</p>
             <p className="text-xs text-gray-400">Your personal gift consultant</p>
           </div>
           <div className="ml-auto w-2 h-2 rounded-full bg-green-400" title="Active" />

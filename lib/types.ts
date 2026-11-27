@@ -1,4 +1,4 @@
-// ─── Core Types for GiftMuse ───────────────────────────────────────────────
+// ─── Core Types for AIBot ──────────────────────────────────────────────────
 
 export interface RecipientInfo {
   relationship: string;

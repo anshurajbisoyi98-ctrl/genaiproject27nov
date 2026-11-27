@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import Link from 'next/link';
 
 interface LandingProps {
   onStart: () => void;
@@ -45,9 +46,12 @@ export default function Landing({ onStart }: LandingProps) {
       <nav className="relative z-10 flex items-center justify-between px-6 sm:px-12 py-6">
         <div className="flex items-center gap-2">
           <span className="text-2xl">🎁</span>
-          <span className="font-display text-xl font-semibold text-gray-900">GiftMuse</span>
+          <span className="font-display text-xl font-semibold text-gray-900">AIBot</span>
         </div>
         <div className="flex items-center gap-4">
+          <Link href="/rag" className="text-sm font-medium text-rose-600 transition hover:text-rose-700">
+            Ask your PDFs
+          </Link>
           <span className="hidden sm:block text-sm text-gray-500">Powered by Gemini AI</span>
           <button
             onClick={onStart}

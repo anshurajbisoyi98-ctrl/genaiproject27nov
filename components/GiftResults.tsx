@@ -34,7 +34,7 @@ export default function GiftResults({
   isDemo,
 }: GiftResultsProps) {
   const [showChat, setShowChat] = useState(false);
-  const [activeView, setActiveView] = useState<'grid' | 'list'>('grid');
+  const [resultsView, setResultsView] = useState<'grid' | 'list' | 'matrix'>('grid');
 
   const { recipientProfile, summary, giftIdeas, bestMatch, presentationIdea, messageToInclude, buyingKeywords } = recommendations;
 
@@ -160,34 +160,96 @@ export default function GiftResults({
             <h2 className="font-display text-2xl font-semibold text-gray-900">
               {giftIdeas.length} Gift Ideas
             </h2>
-            <div className="flex gap-1.5">
-              {(['grid', 'list'] as const).map(view => (
+            <div className="flex gap-1.5" role="group" aria-label="Gift results view">
+              {(['grid', 'list', 'matrix'] as const).map(view => (
                 <button
                   key={view}
-                  onClick={() => setActiveView(view)}
+                  onClick={() => setResultsView(view)}
+                  aria-pressed={resultsView === view}
                   className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200"
                   style={{
-                    background: activeView === view ? 'rgba(194,82,122,0.1)' : 'transparent',
-                    color: activeView === view ? '#c2527a' : '#9ca3af',
+                    background: resultsView === view ? 'rgba(194,82,122,0.1)' : 'transparent',
+                    color: resultsView === view ? '#c2527a' : '#9ca3af',
                   }}
                 >
-                  {view === 'grid' ? '⊞ Grid' : '☰ List'}
+                  {view === 'grid' ? '⊞ Grid' : view === 'list' ? '☰ List' : '▦ Matrix'}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className={`space-y-4`}>
-            {giftIdeas.map((idea, i) => (
-              <GiftCard
-                key={`${idea.title}-${i}`}
-                idea={idea}
-                isBestMatch={idea.title === bestMatch.title}
-                index={i}
-                onRefine={onRefinement}
-              />
-            ))}
-          </div>
+          {resultsView === 'matrix' ? (
+            <div className="card overflow-hidden !p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] border-collapse text-left">
+                  <caption className="sr-only">
+                    Side-by-side comparison of gift ideas by uniqueness, emotional impact, practicality, and occasion fit.
+                  </caption>
+                  <thead>
+                    <tr className="border-b border-black/6 bg-white/50">
+                      <th scope="col" className="px-5 py-4 text-xs font-bold uppercase tracking-wider text-gray-400">
+                        Gift idea
+                      </th>
+                      <th scope="col" className="px-4 py-4 text-xs font-bold uppercase tracking-wider text-gray-400">
+                        Budget
+                      </th>
+                      {['Uniqueness', 'Emotional impact', 'Practicality', 'Occasion fit'].map(label => (
+                        <th key={label} scope="col" className="px-4 py-4 text-center text-xs font-bold uppercase tracking-wider text-gray-400">
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {giftIdeas.map((idea, i) => (
+                      <tr
+                        key={`${idea.title}-${i}`}
+                        className={`border-b border-black/5 last:border-0 ${idea.title === bestMatch.title ? 'bg-rose-50/60' : ''}`}
+                      >
+                        <th scope="row" className="px-5 py-4 text-sm font-semibold text-gray-800">
+                          <div className="flex items-center gap-2">
+                            {idea.title}
+                            {idea.title === bestMatch.title && (
+                              <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-700">
+                                Best match
+                              </span>
+                            )}
+                          </div>
+                          <span className="mt-1 block text-xs font-normal text-gray-400">{idea.category}</span>
+                        </th>
+                        <td className="px-4 py-4 text-sm text-gray-600">{idea.budget}</td>
+                        {[idea.uniquenessScore, idea.emotionalImpact, idea.practicality, idea.occasionFit].map((score, scoreIndex) => (
+                          <td key={scoreIndex} className="px-4 py-4 text-center">
+                            <span
+                              className="inline-flex min-w-10 items-center justify-center rounded-full bg-white px-2.5 py-1 text-sm font-semibold text-gray-700 shadow-sm"
+                              aria-label={`${score} out of 10`}
+                            >
+                              {score}/10
+                            </span>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="px-5 py-3 text-xs text-gray-400">
+                Compare each idea across the four gift-fit scores. Scroll horizontally to see every score on smaller screens.
+              </p>
+            </div>
+          ) : (
+            <div className={resultsView === 'grid' ? 'grid grid-cols-1 gap-4 md:grid-cols-2' : 'space-y-4'}>
+              {giftIdeas.map((idea, i) => (
+                <GiftCard
+                  key={`${idea.title}-${i}`}
+                  idea={idea}
+                  isBestMatch={idea.title === bestMatch.title}
+                  index={i}
+                  onRefine={onRefinement}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Right panel: Chat + extras */}

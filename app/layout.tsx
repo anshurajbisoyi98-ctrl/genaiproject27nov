@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'GiftMuse — AI Personalized Gift Idea Generator',
-  description: 'Tell us about them. We\'ll uncover what makes them unique and turn it into a gift idea they\'ll actually remember.',
-  keywords: 'personalized gifts, AI gift ideas, unique gifts, gift generator, gift recommendations India',
+  title: 'AIBot — Personalized Gifts and PDF Answers',
+  description: 'Get personalized gift ideas or ask questions grounded in your own PDFs.',
+  keywords: 'AIBot, personalized gifts, AI gift ideas, PDF question answering, RAG',
   openGraph: {
-    title: 'GiftMuse — AI Personalized Gift Ideas',
-    description: 'Don\'t just give a gift. Give them something that feels like it was made for them.',
+    title: 'AIBot — Personalized Gifts and PDF Answers',
+    description: 'Personalized gift ideas and page-cited answers from your PDFs.',
     type: 'website',
   },
 };

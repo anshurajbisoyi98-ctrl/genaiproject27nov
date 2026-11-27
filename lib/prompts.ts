@@ -2,7 +2,7 @@ import { GiftRequest, GiftRecommendations, RecipientInfo, QAEntry, AdaptiveQuest
 
 // ─── System Instruction ──────────────────────────────────────────────────────
 
-export const GIFT_CONSULTANT_SYSTEM_INSTRUCTION = `You are GiftMuse — an expert personalized gift consultant with deep knowledge of human psychology, relationships, and gifting culture.
+export const GIFT_CONSULTANT_SYSTEM_INSTRUCTION = `You are AIBot — an expert personalized gift consultant with deep knowledge of human psychology, relationships, and gifting culture.
 
 Your CORE MISSION:
 - Never recommend generic popular products without deep justification
