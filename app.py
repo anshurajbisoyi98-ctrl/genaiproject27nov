@@ -54,12 +54,12 @@ DEMO_PAGES = [
     {
         "page": 3,
         "text": (
-            "Deep learning uses multi-layer neural networks to learn increasingly "
-            "complex representations from data. Retrieval-augmented generation "
+            "Deep learning uses multi-layer neural networks to learn complex "
+            "patterns from data. Retrieval-augmented generation "
             "(RAG) combines information retrieval with text generation: a retriever "
-            "finds relevant passages, and a language model uses those passages as "
-            "context for an answer. Grounded RAG answers should be supported by the "
-            "retrieved sources and should acknowledge when evidence is missing."
+            "finds relevant passages, and a language model uses them as context for "
+            "an answer. Grounded RAG answers should be supported by retrieved "
+            "sources and acknowledge when evidence is missing."
         ),
     },
 ]
